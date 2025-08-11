@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cube Dash</title>
+    <!-- Use a custom font from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* General body styling */
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #0a192f; /* Deep blue background */
+            font-family: 'Roboto', sans-serif;
+            color: #e2e8f0; /* Light gray text for contrast */
+            overflow: hidden; /* Prevent scrolling */
+        }
+
+        /* Main game container */
+        .game-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            height: 100%;
+            max-height: 400px;
+            border: 2px solid #2d3748;
+            border-radius: 12px;
+            background-color: #102a43;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+
+        /* Canvas for the game drawing */
+        canvas {
+            display: block;
+            background-color: #102a43;
+            border-radius: 8px;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Styling for the game overlays and text */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(10, 25, 47, 0.8); /* Semi-transparent deep blue */
+            border-radius: 12px;
+            text-align: center;
+            transition: opacity 0.3s ease;
+        }
+        
+        .overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .overlay h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 0 0 10px 0;
+            color: #e2e8f0; /* Light gray text */
+        }
+
+        .overlay p {
+            font-size: 1.2rem;
+            margin: 0 0 20px 0;
+            color: #cbd5e0; /* Slightly darker light gray */
+        }
+
+        .overlay button {
+            padding: 12px 24px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #ffffff;
+            background-color: #4299e1;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            margin-top: 10px;
+        }
+        
+        /* New styling for difficulty buttons */
+        .difficulty-buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .difficulty-buttons button {
+            background-color: #a0aec0; /* Light gray for novice */
+        }
+        .difficulty-buttons button:nth-child(2) {
+            background-color: #48bb78; /* Green for easy */
+        }
+        .difficulty-buttons button:nth-child(3) {
+            background-color: #f6ad55; /* Orange for medium */
+        }
+        .difficulty-buttons button:nth-child(4) {
+            background-color: #e53e3e; /* Red for hard */
+        }
+        .difficulty-buttons button:nth-child(5) {
+            background-color: #805ad5; /* Deep purple for demon */
+        }
+
+        /* New styling for character buttons */
+        .character-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+        }
+        
+        .character-buttons button {
+            position: relative;
+            background-color: #1a365d;
+            border: 2px solid #2d3748;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            line-height: 1;
+            color: #e2e8f0;
+            padding: 0;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .character-buttons button[data-is-unlocked="false"] {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .character-buttons button[data-is-unlocked="true"]:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 10px rgba(0,0,0,0.2);
+        }
+        
+        .lock-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            color: #e53e3e; /* Red lock icon */
+        }
+
+        .overlay button:hover {
+            background-color: #2b6cb0;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px -2px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.06);
+        }
+        
+        #reset-progress-button {
+            background-color: #e53e3e;
+            font-size: 1rem;
+            margin-top: 2rem;
+        }
+        
+        #reset-progress-button:hover {
+            background-color: #c53030;
+        }
+
+        /* Score and High Score display */
+        .score-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #e2e8f0; /* Light gray text */
+            display: flex;
+            flex-direction: column;
+            text-align: right;
+            gap: 5px;
+        }
+
+        .high-score {
+            font-size: 1rem;
+            color: #cbd5e0; /* Slightly darker light gray */
+            font-weight: 400;
+        }
+        
+        /* Loading screen styles */
+        .loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(10, 25, 47, 0.95); /* Semi-transparent deep blue */
+            font-size: 2rem;
+            font-weight: bold;
+            color: #4299e1;
+            border-radius: 12px;
+            z-index: 100;
+        }
+
+        /* Story modal styles */
+        .story-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            max-width: 500px;
+            background: #102a43;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            max-height: 80%;
+            overflow-y: auto;
+        }
+        
+        .story-modal h2 {
+            font-size: 1.5rem;
+            color: #e2e8f0;
+            margin-bottom: 1rem;
+        }
+        
+        .story-modal h3 {
+            font-size: 1.2rem;
+            color: #e2e8f0;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .story-modal p {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #cbd5e0;
+            margin-bottom: 1.5rem;
+        }
+
+        .story-modal button {
+            background-color: #e53e3e;
+            padding: 8px 16px;
+            font-size: 1rem;
+        }
+        
+        #read-story-button {
+            background-color: #48BB78;
+            display: none;
+            margin-bottom: 1rem;
+        }
+        #read-story-button:hover {
+            background-color: #38a169;
+        }
+        
+        #get-run-analysis-button {
+            background-color: #4299e1;
+        }
+
+        /* Win screen styles */
+        .win-screen-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(10, 25, 47, 0.8);
+            border-radius: 12px;
+            text-align: center;
+            transition: opacity 0.3s ease;
+            display: none; /* Initially hidden */
+        }
+        .win-screen-overlay h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 0 0 10px 0;
+            color: #48BB78; /* Green for a victory feel */
+        }
+
+        .win-screen-overlay p {
+            font-size: 1.2rem;
+            margin: 0 0 20px 0;
+            color: #cbd5e0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="score-display">
+        <span id="current-score">0</span>
+        <span id="high-score" class="high-score">High Score: 0</span>
+    </div>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Character Selection Overlay -->
+    <div id="character-select-overlay" class="overlay">
+        <h1>Cube Dash</h1>
+        <p>Choose your character:</p>
+        <div class="character-buttons" id="character-buttons-container">
+            <!-- Buttons will be generated here by JavaScript -->
+        </div>
+        <button id="reset-progress-button">Reset Progress</button>
+    </div>
+
+    <!-- Difficulty Selection Overlay -->
+    <div id="difficulty-overlay" class="overlay hidden">
+        <h1 id="difficulty-overlay-text">Cube Dash</h1>
+        <p id="difficulty-overlay-subtext">Choose your difficulty:</p>
+        <div class="difficulty-buttons">
+            <button id="novice-button">Novice</button>
+            <button id="easy-button">Easy</button>
+            <button id="medium-button">Medium</button>
+            <button id="hard-button">Hard</button>
+            <button id="demon-button">Demon</button>
+        </div>
+    </div>
+    
+    <!-- Game Over Overlay -->
+    <div id="game-over-overlay" class="overlay hidden">
+        <h1 id="game-over-text"></h1>
+        <p id="game-over-subtext"></p>
+        <button id="restart-button">Restart</button>
+        <button id="get-run-analysis-button">Analyze My Run ✨</button>
+        <button id="read-story-button">Read Story Aloud 🔊</button>
+    </div>
+
+    <!-- Pause Menu Overlay -->
+    <div id="pause-overlay" class="overlay hidden">
+        <h1>Paused</h1>
+        <p>Press 'P' or 'esc' to resume</p>
+        <button id="resume-button">Resume</button>
+        <button id="change-difficulty-button">Change Difficulty</button>
+    </div>
+
+    <!-- Win screen overlay -->
+    <div id="win-screen-overlay" class="win-screen-overlay">
+        <h1>Thanks for playing Cube Dash by Navy Hawk!</h1>
+        <p>You reached the finish line!</p>
+        <button id="win-restart-button" class="overlay-button">Play Again</button>
+    </div>
+
+    <div id="loading-screen" class="loading" style="display: none;">
+        Loading...
+    </div>
+    <div id="story-modal" class="story-modal" style="display: none;">
+        <h2 id="modal-title"></h2>
+        <div id="modal-content"></div>
+        <button id="close-story-button">Close</button>
+    </div>
+</div>
+
+<script>
+    // Wait for the window to load before starting the game
+    window.onload = function() {
+        // Get the canvas and its 2D context
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Get the UI elements
+        const characterSelectOverlay = document.getElementById('character-select-overlay');
+        const characterButtonsContainer = document.getElementById('character-buttons-container');
+        const difficultyOverlay = document.getElementById('difficulty-overlay');
+        const noviceButton = document.getElementById('novice-button');
+        const easyButton = document.getElementById('easy-button');
+        const mediumButton = document.getElementById('medium-button');
+        const hardButton = document.getElementById('hard-button');
+        const demonButton = document.getElementById('demon-button');
+        const gameOverOverlay = document.getElementById('game-over-overlay');
+        const gameOverText = document.getElementById('game-over-text');
+        const gameOverSubtext = document.getElementById('game-over-subtext');
+        const restartButton = document.getElementById('restart-button');
+        const getRunAnalysisButton = document.getElementById('get-run-analysis-button');
+        const readStoryButton = document.getElementById('read-story-button');
+        const currentScoreEl = document.getElementById('current-score');
+        const highScoreEl = document.getElementById('high-score');
+        const loadingScreen = document.getElementById('loading-screen');
+        const storyModal = document.getElementById('story-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalContent = document.getElementById('modal-content');
+        const winScreenOverlay = document.getElementById('win-screen-overlay');
+        const winRestartButton = document.getElementById('win-restart-button');
+        const closeStoryButton = document.getElementById('close-story-button');
+        // New pause menu elements
+        const pauseOverlay = document.getElementById('pause-overlay');
+        const resumeButton = document.getElementById('resume-button');
+        const changeDifficultyButton = document.getElementById('change-difficulty-button');
+        const resetProgressButton = document.getElementById('reset-progress-button');
+
+        // Character data and selection variable
+        const ALL_CHARACTERS = [
+            { id: 'cube', name: 'Cube', emoji: '🎲', unlockScore: 0 },
+            { id: 'ghost', name: 'Ghost', emoji: '👻', unlockScore: 1000 },
+            { id: 'robot', name: 'Robot', emoji: '🤖', unlockScore: 5000 },
+            { id: 'alien', name: 'Alien', emoji: '👽', unlockScore: 10000 },
+            { id: 'wizard', name: 'Wizard', emoji: '🧙‍♂️', unlockScore: 25000 },
+            { id: 'crown', name: 'Crown', emoji: '👑', unlockScore: 50000 },
+            { id: 'dragon', name: 'Dragon', emoji: '🐲', unlockScore: 75000 },
+            { id: 'ufo', name: 'UFO', emoji: '🛸', unlockScore: 100000 }
+        ];
+        let unlockedCharacters = JSON.parse(localStorage.getItem('unlockedCharacters')) || ['cube'];
+        let selectedCharacterSVG;
+        let selectedCharacter; // Store the selected character object
+        let currentStoryText = ""; // Store the generated story for TTS
+
+        const CUBE_SVG_TEMPLATE = (emoji) => `
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="3" y="3" width="18" height="18" rx="2" fill="#e2e8f0"/>
+                <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-size="16" fill="#102a43">${emoji}</text>
+            </svg>
+        `;
+        const lockSVG = `
+            <svg class="lock-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 17C12.5523 17 13 16.5523 13 16C13 15.4477 12.5523 15 12 15C11.4477 15 11 15.4477 11 16C11 16.5523 11.4477 17 12 17Z" />
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M16 11V8C16 5.79086 14.2091 4 12 4C9.79086 4 8 5.79086 8 8V11H7V21H17V11H16ZM12 6C13.1046 6 14 6.89543 14 8V11H10V8C10 6.89543 10.8954 6 12 6Z" />
+            </svg>
+        `;
+        
+        // Game constants based on difficulty
+        const DIFFICULTIES = {
+            novice: {
+                OBSTACLE_SPEED: 2.5,
+                OBSTACLE_SPAWN_RATE: 360
+            },
+            easy: {
+                OBSTACLE_SPEED: 5,
+                OBSTACLE_SPAWN_RATE: 180
+            },
+            medium: {
+                OBSTACLE_SPEED: 7,
+                OBSTACLE_SPAWN_RATE: 120
+            },
+            hard: {
+                OBSTACLE_SPEED: 9,
+                OBSTACLE_SPAWN_RATE: 90
+            },
+            demon: {
+                OBSTACLE_SPEED: 27,
+                OBSTACLE_SPAWN_RATE: 30
+            }
+        };
+
+        const GRAVITY = 0.6;
+        const JUMP_POWER = -12;
+        const FLY_POWER = 5;
+        const GROUND_HEIGHT = 40;
+        const WIN_SCORE = 100000;
+        
+        // Game variables
+        let isGameRunning = false;
+        let isPaused = false;
+        let frame = 0;
+        let score = 0;
+        let highScore = localStorage.getItem('cubeHighScore') || 0;
+        let jumpCount = 0;
+        let currentObstacleSpeed;
+        let currentObstacleSpawnRate;
+        let isFlying = false;
+        
+        // Constants for speed adjustment
+        const SPEED_CHANGE_AMOUNT = 0.5;
+        const MAX_SPEED = 1000;
+        const MIN_SPEED = 1;
+
+        // Player (dinosaur) variables
+        let cube = {
+            x: 50,
+            y: 0,
+            width: 40,
+            height: 40,
+            velocityY: 0
+        };
+
+        // Obstacle array
+        let obstacles = [];
+        
+        // Load SVG assets
+        const cactusSVG = `
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M10 15V19C10 20.66 8.66 22 7 22C5.34 22 4 20.66 4 19V5C4 3.34 5.34 2 7 2C8.66 2 10 3.34 10 5V8.5L14 8.5C15.66 8.5 17 9.84 17 11.5V18.5C17 20.16 15.66 21.5 14 21.5C12.34 21.5 11 20.16 11 18.5V15.5H10ZM11 11.5V13.5H12.5L12.5 11.5H11Z" fill="#48BB78"/>
+            </svg>
+        `;
+        const birdSVG = `
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 12C14.21 12 16 10.21 16 8C16 5.79 14.21 4 12 4C9.79 4 8 5.79 8 8C8 10.21 9.79 12 12 12ZM12 14C9.33 14 4 15.34 4 18V20H20V18C20 15.34 14.67 14 12 14Z" fill="#4299E1"/>
+            </svg>
+        `;
+        
+        // Helper function to create an Image from an SVG string
+        function createImageFromSVG(svgString, width, height) {
+            const img = new Image(width, height);
+            const blob = new Blob([svgString], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+            img.src = url;
+            return img;
+        }
+        
+        // Create images for game assets
+        let cubeImage; // This will be set after character selection
+        const cactusImage = createImageFromSVG(cactusSVG, 30, 60);
+        const birdImage = createImageFromSVG(birdSVG, 50, 40);
+
+        // Resize the canvas to fit the container
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight - GROUND_HEIGHT;
+            cube.y = canvas.height - cube.height; // Set initial cube position
+            // Make sure the canvas is hidden behind the loading screen initially
+            canvas.style.display = 'none';
+            // Show the loading screen
+            loadingScreen.style.display = 'flex';
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Once images are loaded, hide the loading screen and show the game
+        cactusImage.onload = () => {
+            birdImage.onload = () => {
+                loadingScreen.style.display = 'none';
+                canvas.style.display = 'block';
+                draw();
+                showCharacterScreen();
+            };
+        };
+
+        // Functions to manage character selection screen
+        function showCharacterScreen() {
+            // Hide all other screens
+            difficultyOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            winScreenOverlay.style.display = 'none';
+            storyModal.style.display = 'none';
+
+            // Show the character screen
+            characterSelectOverlay.classList.remove('hidden');
+            
+            // Generate character buttons
+            characterButtonsContainer.innerHTML = '';
+            ALL_CHARACTERS.forEach(char => {
+                const button = document.createElement('button');
+                const isUnlocked = unlockedCharacters.includes(char.id);
+                
+                button.innerHTML = char.emoji;
+                button.setAttribute('data-character-id', char.id);
+                button.setAttribute('data-is-unlocked', isUnlocked);
+                button.title = `${char.name} (${isUnlocked ? 'Unlocked' : 'Unlocks at ' + char.unlockScore + ' points'})`;
+                
+                if (!isUnlocked) {
+                    button.innerHTML += lockSVG;
+                }
+                
+                button.addEventListener('click', () => {
+                    if (isUnlocked) {
+                        selectCharacter(char.id);
+                    }
+                });
+                characterButtonsContainer.appendChild(button);
+            });
+        }
+
+        async function selectCharacter(characterId) {
+            selectedCharacter = ALL_CHARACTERS.find(char => char.id === characterId);
+            if (selectedCharacter) {
+                // Set the selected character SVG
+                selectedCharacterSVG = CUBE_SVG_TEMPLATE(selectedCharacter.emoji);
+                // Create the cube image
+                cubeImage = createImageFromSVG(selectedCharacterSVG, cube.width, cube.height);
+
+                // Play a motto for the character before transitioning to difficulty
+                await getCharacterMottoAndPlay();
+
+                // Transition to the difficulty screen
+                characterSelectOverlay.classList.add('hidden');
+                difficultyOverlay.classList.remove('hidden');
+            }
+        }
+        
+        // --- Game Logic Functions ---
+
+        // Draw the cube on the canvas
+        function drawCube() {
+            // Draw a rectangle as the base
+            ctx.fillStyle = '#fbd38d';
+            ctx.fillRect(cube.x, cube.y, cube.width, cube.height);
+            // Draw the SVG on top
+            if (cubeImage) {
+                ctx.drawImage(cubeImage, cube.x, cube.y, cube.width, cube.height);
+            }
+        }
+
+        // Draw the ground
+        function drawGround() {
+            // Draw the solid ground color
+            ctx.fillStyle = '#cbd5e0';
+            ctx.fillRect(0, canvas.height, canvas.width, GROUND_HEIGHT);
+
+            // Draw a black line on top of the ground to serve as the floor
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height);
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        // Draw obstacles
+        function drawObstacles() {
+            obstacles.forEach(obstacle => {
+                // Draw a rectangle as the base for the obstacle
+                ctx.fillStyle = '#48bb78';
+                ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+                // Draw the SVG on top
+                const image = obstacle.type === 'cactus' ? cactusImage : birdImage;
+                ctx.drawImage(image, obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+            });
+        }
+        
+        // Draw score
+        function updateScoreDisplay() {
+            currentScoreEl.textContent = Math.floor(score);
+            highScoreEl.textContent = `High Score: ${highScore}`;
+        }
+        
+        // Check for character unlocks
+        function checkUnlocks() {
+            const currentScore = Math.floor(score);
+            let newUnlock = false;
+            
+            ALL_CHARACTERS.forEach(char => {
+                if (currentScore >= char.unlockScore && !unlockedCharacters.includes(char.id)) {
+                    unlockedCharacters.push(char.id);
+                    newUnlock = true;
+                }
+            });
+            
+            if (newUnlock) {
+                localStorage.setItem('unlockedCharacters', JSON.stringify(unlockedCharacters));
+            }
+        }
+        
+        // Game over function
+        function gameOver() {
+            isGameRunning = false;
+            
+            // Check for new unlocks and update high score
+            checkUnlocks();
+            if (score > highScore) {
+                highScore = Math.floor(score);
+                localStorage.setItem('cubeHighScore', highScore);
+            }
+            
+            // Update UI to show game over screen
+            difficultyOverlay.classList.add('hidden');
+            gameOverOverlay.classList.remove('hidden');
+            pauseOverlay.classList.add('hidden');
+            winScreenOverlay.style.display = 'none';
+            storyModal.style.display = 'none';
+            gameOverText.textContent = "Game Over!";
+            gameOverSubtext.textContent = `Your Score: ${Math.floor(score)}`;
+            
+            // Show the analysis button and hide the TTS button
+            getRunAnalysisButton.style.display = 'inline-block';
+            readStoryButton.style.display = 'none';
+        }
+        
+        // Game win function
+        function gameWin() {
+            isGameRunning = false;
+            // Hide all other overlays
+            difficultyOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            storyModal.style.display = 'none';
+            // Show the win screen overlay
+            winScreenOverlay.style.display = 'flex';
+
+            // Check if current score is a new high score (winning score might be a new high score)
+            checkUnlocks();
+            if (score > highScore) {
+                highScore = Math.floor(score);
+                localStorage.setItem('cubeHighScore', highScore);
+            }
+        }
+        
+        // Check for collisions between cube and obstacles
+        function checkCollision() {
+            obstacles.forEach(obstacle => {
+                const cubeRight = cube.x + cube.width;
+                const cubeBottom = cube.y + cube.height;
+                const obstacleRight = obstacle.x + obstacle.width;
+                const obstacleBottom = obstacle.y + obstacle.height;
+                
+                // Simple AABB collision detection
+                if (cube.x < obstacleRight &&
+                    cubeRight > obstacle.x &&
+                    cube.y < obstacleBottom &&
+                    cubeBottom > obstacle.y) {
+                    gameOver();
+                }
+            });
+        }
+
+        // Generate new obstacles at a random interval
+        function generateObstacles() {
+            // Use the current obstacle spawn rate
+            if (frame % currentObstacleSpawnRate === 0 && isGameRunning) {
+                const obstacleWidth = 30;
+                let obstacleHeight;
+                let obstacleY;
+                let obstacleType;
+                
+                // Randomly choose between a cactus or a bird
+                if (Math.random() > 0.5) {
+                    // Cactus
+                    obstacleType = 'cactus';
+                    obstacleHeight = Math.random() * 40 + 40; // Random height between 40-80
+                    obstacleY = canvas.height - obstacleHeight;
+                } else {
+                    // Flying bird
+                    obstacleType = 'bird';
+                    obstacleHeight = 20; // Fixed height for a bird
+                    obstacleY = canvas.height - Math.random() * 80 - 80; // Fly high
+                }
+                
+                obstacles.push({
+                    x: canvas.width,
+                    y: obstacleY,
+                    width: obstacleWidth,
+                    height: obstacleHeight,
+                    type: obstacleType
+                });
+            }
+        }
+        
+        // Handle player jump
+        function jump() {
+            // Check if jump count is less than 2
+            if (jumpCount < 2) {
+                cube.velocityY = JUMP_POWER;
+                jumpCount++;
+            }
+        }
+        
+        // Toggle the pause state
+        function togglePause() {
+            // Only allow pausing if the game is running
+            if (isGameRunning) {
+                isPaused = !isPaused;
+                if (isPaused) {
+                    pauseOverlay.classList.remove('hidden');
+                } else {
+                    pauseOverlay.classList.add('hidden');
+                    draw(); // Resume the game loop
+                }
+            }
+        }
+
+        // Main game loop
+        function draw() {
+            // Only draw if the game is not paused
+            if (!isPaused) {
+                // Use requestAnimationFrame for smooth animation
+                requestAnimationFrame(draw);
+                
+                // Clear the canvas on each frame
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Update game state only if the game is running
+                if (isGameRunning) {
+                    // Update score and frame count
+                    score += 0.1;
+                    frame++;
+
+                    // Check for win condition
+                    if (score >= WIN_SCORE) {
+                        gameWin();
+                        return; // Stop the rest of the game loop
+                    }
+                    
+                    // Apply gravity only if not in fly mode
+                    if (!isFlying) {
+                         cube.velocityY += GRAVITY;
+                    }
+                    cube.y += cube.velocityY;
+                    
+                    // Prevent cube from falling through the ground
+                    if (cube.y > canvas.height - cube.height) {
+                        cube.y = canvas.height - cube.height;
+                        cube.velocityY = 0;
+                        jumpCount = 0; // Reset jump count on landing
+                    }
+                    
+                    // Prevent cube from flying off the top of the screen
+                    if (cube.y < 0) {
+                        cube.y = 0;
+                        cube.velocityY = 0;
+                    }
+
+                    // Update obstacle positions
+                    obstacles.forEach(obstacle => {
+                        // Use the current obstacle speed
+                        obstacle.x -= currentObstacleSpeed;
+                    });
+                    
+                    // Remove obstacles that have moved off-screen
+                    obstacles = obstacles.filter(obstacle => obstacle.x + obstacle.width > 0);
+                    
+                    // Generate new obstacles
+                    generateObstacles();
+                    
+                    // Check for collisions
+                    checkCollision();
+                    
+                    // Update score display
+                    updateScoreDisplay();
+                }
+            }
+            
+            // Draw all game elements
+            drawGround();
+            drawCube();
+            drawObstacles();
+        }
+
+        // Reset game state and start the game
+        function startGame(difficulty) {
+            // Hide all overlays
+            characterSelectOverlay.classList.add('hidden');
+            difficultyOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+            winScreenOverlay.style.display = 'none';
+            storyModal.style.display = 'none';
+
+            // Set game constants based on chosen difficulty
+            currentObstacleSpeed = DIFFICULTIES[difficulty].OBSTACLE_SPEED;
+            currentObstacleSpawnRate = DIFFICULTIES[difficulty].OBSTACLE_SPAWN_RATE;
+            
+            // Reset game variables
+            isGameRunning = true;
+            isPaused = false;
+            frame = 0;
+            score = 0;
+            cube.y = canvas.height - cube.height;
+            cube.velocityY = 0;
+            obstacles = [];
+            jumpCount = 0;
+            isFlying = false;
+            
+            // Update score display
+            updateScoreDisplay();
+        }
+        
+        // Reset progress function
+        function resetProgress() {
+            if (confirm('Are you sure you want to reset all progress? This will clear your high score and all unlocked characters.')) {
+                localStorage.removeItem('cubeHighScore');
+                localStorage.removeItem('unlockedCharacters');
+                unlockedCharacters = ['cube']; // Reset to default
+                location.reload(); // Reload the page to apply changes
+            }
+        }
+        
+        // --- Utility function for Gemini API calls ---
+        async function callGeminiApi(payload, model, isStreaming = false) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+            let retries = 0;
+            const maxRetries = 3;
+            const initialDelay = 1000;
+            
+            while (retries < maxRetries) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    if (!response.ok) {
+                        if (response.status === 429) {
+                            const delay = initialDelay * Math.pow(2, retries);
+                            console.error(`Rate limited. Retrying in ${delay}ms...`);
+                            await new Promise(res => setTimeout(res, delay));
+                            retries++;
+                            continue;
+                        }
+                        throw new Error(`API call failed with status: ${response.status}`);
+                    }
+                    
+                    return await response.json();
+                } catch (error) {
+                    console.error('Error fetching from Gemini API:', error);
+                    if (retries === maxRetries - 1) {
+                        throw error;
+                    }
+                    retries++;
+                }
+            }
+        }
+        
+        // --- Gemini API Call Functions ---
+        async function getCharacterMottoAndPlay() {
+            loadingScreen.style.display = 'flex';
+            
+            const prompt = `Say a short, exciting motto for a running game character named ${selectedCharacter.name}, represented by a ${selectedCharacter.emoji} emoji. The motto should be a single sentence.`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } }
+                    }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+
+            try {
+                const result = await callGeminiApi(payload, "gemini-2.5-flash-preview-tts");
+
+                if (result.candidates && result.candidates.length > 0 &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts.length > 0) {
+                    
+                    const part = result.candidates[0].content.parts[0];
+                    const audioData = part.inlineData.data;
+                    const mimeType = part.inlineData.mimeType;
+                    
+                    const base64ToArrayBuffer = (base64) => {
+                        const binaryString = atob(base64);
+                        const len = binaryString.length;
+                        const bytes = new Uint8Array(len);
+                        for (let i = 0; i < len; i++) {
+                            bytes[i] = binaryString.charCodeAt(i);
+                        }
+                        return bytes.buffer;
+                    };
+                    
+                    const pcmToWav = (pcmData, sampleRate) => {
+                        const pcm16 = new Int16Array(pcmData);
+                        const buffer = new ArrayBuffer(44 + pcm16.length * 2);
+                        const view = new DataView(buffer);
+                        
+                        const writeString = (view, offset, string) => {
+                            for (let i = 0; i < string.length; i++) {
+                                view.setUint8(offset + i, string.charCodeAt(i));
+                            }
+                        };
+                        
+                        writeString(view, 0, 'RIFF');
+                        view.setUint32(4, 36 + pcm16.length * 2, true);
+                        writeString(view, 8, 'WAVE');
+                        writeString(view, 12, 'fmt ');
+                        view.setUint32(16, 16, true);
+                        view.setUint16(20, 1, true);
+                        view.setUint16(22, 1, true);
+                        view.setUint32(24, sampleRate, true);
+                        view.setUint32(28, sampleRate * 2, true);
+                        view.setUint16(32, 2, true);
+                        view.setUint16(34, 16, true);
+                        writeString(view, 36, 'data');
+                        view.setUint32(40, pcm16.length * 2, true);
+                        
+                        let offset = 44;
+                        for (let i = 0; i < pcm16.length; i++, offset += 2) {
+                            view.setInt16(offset, pcm16[i], true);
+                        }
+                        
+                        return new Blob([view], { type: 'audio/wav' });
+                    };
+                    
+                    if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                        const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                        const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 16000;
+                        const pcmData = base64ToArrayBuffer(audioData);
+                        const wavBlob = pcmToWav(pcmData, sampleRate);
+                        const audioUrl = URL.createObjectURL(wavBlob);
+                        const audio = new Audio(audioUrl);
+                        audio.play();
+                    } else {
+                        console.error("Invalid audio data from API.");
+                    }
+                } else {
+                    console.error("No audio candidates found in API response.");
+                }
+            } catch (error) {
+                console.error("Error playing character motto:", error);
+            } finally {
+                loadingScreen.style.display = 'none';
+            }
+        }
+        
+        async function getRunAnalysisAndStory() {
+            loadingScreen.style.display = 'flex';
+            
+            const prompt = `The player just scored ${Math.floor(score)} in a minimalist running game named 'Cube Dash' playing as a character named ${selectedCharacter.name} represented by the emoji ${selectedCharacter.emoji}.
+            
+            Provide a fun and encouraging analysis of their performance and a short, creative story about their journey. The response should be a JSON object with two fields: "analysis" and "story". Both should be single paragraphs.
+            
+            Example JSON response:
+            {
+              "analysis": "You did great, but those pesky birds were your downfall! A fantastic effort!",
+              "story": "The little cube, filled with hope, dodged jagged peaks and soared over canyons. Though its journey was cut short, its adventure will be sung for ages."
+            }`;
+            
+            const payload = {
+                contents: [{ role: "user", parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            "analysis": { "type": "STRING" },
+                            "story": { "type": "STRING" }
+                        },
+                        "propertyOrdering": ["analysis", "story"]
+                    }
+                }
+            };
+            
+            try {
+                const result = await callGeminiApi(payload, "gemini-2.5-flash-preview-05-20");
+                
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (jsonText) {
+                    const parsedJson = JSON.parse(jsonText);
+                    
+                    modalTitle.textContent = "Run Analysis and Story";
+                    modalContent.innerHTML = `
+                        <h3>Your Performance Analysis:</h3>
+                        <p>${parsedJson.analysis}</p>
+                        <h3>Your Cube's Journey:</h3>
+                        <p>${parsedJson.story}</p>
+                    `;
+                    currentStoryText = parsedJson.story;
+                    
+                    storyModal.style.display = 'flex';
+                    readStoryButton.style.display = 'inline-block';
+                } else {
+                    modalContent.textContent = "Oops! Couldn't analyze your run right now. Try again!";
+                    storyModal.style.display = 'flex';
+                    readStoryButton.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error fetching run analysis:', error);
+                modalContent.textContent = "An error occurred while getting your analysis. Please try again later.";
+                storyModal.style.display = 'flex';
+                readStoryButton.style.display = 'none';
+            } finally {
+                loadingScreen.style.display = 'none';
+            }
+        }
+        
+        async function readStoryAloud() {
+            if (!currentStoryText) {
+                console.error("No story to read aloud.");
+                return;
+            }
+
+            loadingScreen.style.display = 'flex';
+            
+            const payload = {
+                contents: [{
+                    parts: [{ text: currentStoryText }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: "Puck" } // Choose a friendly voice
+                        }
+                    }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+            
+            try {
+                const result = await callGeminiApi(payload, "gemini-2.5-flash-preview-tts");
+                
+                if (result.candidates && result.candidates.length > 0 &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts.length > 0) {
+                    
+                    const part = result.candidates[0].content.parts[0];
+                    const audioData = part.inlineData.data;
+                    const mimeType = part.inlineData.mimeType;
+
+                    const base64ToArrayBuffer = (base64) => {
+                        const binaryString = atob(base64);
+                        const len = binaryString.length;
+                        const bytes = new Uint8Array(len);
+                        for (let i = 0; i < len; i++) {
+                            bytes[i] = binaryString.charCodeAt(i);
+                        }
+                        return bytes.buffer;
+                    };
+
+                    const pcmToWav = (pcmData, sampleRate) => {
+                        const pcm16 = new Int16Array(pcmData);
+                        const buffer = new ArrayBuffer(44 + pcm16.length * 2);
+                        const view = new DataView(buffer);
+
+                        const writeString = (view, offset, string) => {
+                            for (let i = 0; i < string.length; i++) {
+                                view.setUint8(offset + i, string.charCodeAt(i));
+                            }
+                        };
+
+                        /* RIFF identifier */
+                        writeString(view, 0, 'RIFF');
+                        /* file length */
+                        view.setUint32(4, 36 + pcm16.length * 2, true);
+                        /* RIFF type */
+                        writeString(view, 8, 'WAVE');
+                        /* format chunk identifier */
+                        writeString(view, 12, 'fmt ');
+                        /* format chunk length */
+                        view.setUint32(16, 16, true);
+                        /* sample format (raw PCM) */
+                        view.setUint16(20, 1, true);
+                        /* channel count */
+                        view.setUint16(22, 1, true);
+                        /* sample rate */
+                        view.setUint32(24, sampleRate, true);
+                        /* byte rate (sample rate * block align) */
+                        view.setUint32(28, sampleRate * 2, true);
+                        /* block align (channels * bytes per sample) */
+                        view.setUint16(32, 2, true);
+                        /* bits per sample */
+                        view.setUint16(34, 16, true);
+                        /* data chunk identifier */
+                        writeString(view, 36, 'data');
+                        /* data chunk length */
+                        view.setUint32(40, pcm16.length * 2, true);
+
+                        // Write the PCM data
+                        let offset = 44;
+                        for (let i = 0; i < pcm16.length; i++, offset += 2) {
+                            view.setInt16(offset, pcm16[i], true);
+                        }
+
+                        return new Blob([view], { type: 'audio/wav' });
+                    };
+
+                    if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                        const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                        const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 16000;
+                        const pcmData = base64ToArrayBuffer(audioData);
+                        const wavBlob = pcmToWav(pcmData, sampleRate);
+                        const audioUrl = URL.createObjectURL(wavBlob);
+                        const audio = new Audio(audioUrl);
+                        audio.play();
+                    } else {
+                        console.error("Invalid audio data from API.");
+                    }
+                } else {
+                    console.error("No audio candidates found in API response.");
+                }
+            } catch (error) {
+                console.error('Error fetching TTS audio:', error);
+            } finally {
+                loadingScreen.style.display = 'none';
+            }
+        }
+
+        // Event listeners for user input
+        noviceButton.addEventListener('click', () => startGame('novice'));
+        easyButton.addEventListener('click', () => startGame('easy'));
+        mediumButton.addEventListener('click', () => startGame('medium'));
+        hardButton.addEventListener('click', () => startGame('hard'));
+        demonButton.addEventListener('click', () => startGame('demon'));
+        restartButton.addEventListener('click', showCharacterScreen);
+        winRestartButton.addEventListener('click', showCharacterScreen);
+        resetProgressButton.addEventListener('click', resetProgress);
+        getRunAnalysisButton.addEventListener('click', getRunAnalysisAndStory);
+        readStoryButton.addEventListener('click', readStoryAloud);
+        
+        // Pause menu button listeners
+        resumeButton.addEventListener('click', togglePause);
+        changeDifficultyButton.addEventListener('click', showCharacterScreen);
+        closeStoryButton.addEventListener('click', () => {
+            storyModal.style.display = 'none';
+        });
+
+        document.addEventListener('keydown', (e) => {
+            // Check if the game is running to allow jumping
+            if (isGameRunning) {
+                // Fly mode controls
+                if (e.code === 'KeyV') {
+                    isFlying = !isFlying;
+                    if (isFlying) {
+                        cube.velocityY = 0; // Stop current vertical movement
+                        jumpCount = 0; // Reset jump count in case it's a double-jump
+                    } else {
+                        jumpCount = 0; // Reset jump count on returning to normal mode
+                    }
+                }
+
+                // --- NEW: Win game on 'H' key press ---
+                if (e.code === 'KeyH') {
+                    // Instantly set the score to the winning score and end the game
+                    score = WIN_SCORE;
+                    gameWin();
+                    return; // Exit the function to prevent other key presses from registering
+                }
+                // --- END NEW ---
+
+                if (!isPaused) {
+                    // Fly mode movement
+                    if (isFlying) {
+                        if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+                            cube.velocityY = -FLY_POWER;
+                        }
+                        if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                            cube.velocityY = FLY_POWER;
+                        }
+                    } else {
+                        // Normal jump mode movement
+                        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                            jump();
+                        }
+                    }
+
+                    // Check for 'P' or 'Escape' to toggle pause
+                    if (e.code === 'KeyP' || e.code === 'Escape') {
+                        togglePause();
+                    }
+                    // Check for 'R' to restart the game
+                    if (e.code === 'KeyR') {
+                        // Only restart if the game is running and not paused
+                        if (isGameRunning && !isPaused) {
+                            showCharacterScreen();
+                        }
+                    }
+
+                    // Handle speed adjustments with arrow keys
+                    if (e.code === 'ArrowRight' && currentObstacleSpeed < MAX_SPEED) {
+                        currentObstacleSpeed += SPEED_CHANGE_AMOUNT;
+                    }
+                    if (e.code === 'ArrowLeft' && currentObstacleSpeed > MIN_SPEED) {
+                        currentObstacleSpeed -= SPEED_CHANGE_AMOUNT;
+                    }
+                }
+            }
+        });
+        
+        // Add touch event listener for mobile
+        canvas.addEventListener('touchstart', (e) => {
+            if (isGameRunning && !isPaused) {
+                // Touch only triggers jump if not in fly mode
+                if (!isFlying) {
+                     jump();
+                }
+            }
+        });
+        
+        // Initial setup
+        updateScoreDisplay();
+        draw();
+    };
+</script>
+
+</body>
+</html>
